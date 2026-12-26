@@ -52,6 +52,30 @@ cargo build --release
 cargo run --release        # flashes the board on the USB port, and shows its serial port
 ```
 
+### On the desk, before there is a board
+
+A Seeed XIAO ESP32-C6 has the button's, the display's and the analog inputs' pins at its edge, under the numbers
+revision A uses, and a display module goes straight onto it. The usual one is the 1.54" module of the board. A 2.13"
+module of 250 x 122 with an SSD1680, black and white or with red, serves as well: it gets a picture of its own shape,
+without red, from
+
+```sh
+cargo run --release --features wide-display
+```
+
+| Display | GPIO | XIAO |
+|---|---|---|
+| SDA | 18 | D10 |
+| SCL | 19 | D8 |
+| CS | 16 | D6 |
+| D/C | 21 | D3 |
+| RES | 22 | D4 |
+| BUSY | 23 | D5 |
+| VCC, GND | | 3V3, GND |
+
+A button goes between D2 and GND. What is not connected is told as missing (`++read`), or, for the analog inputs, reads
+as noise. **This has not been tried yet**, and a panel with red takes about 23 s to refresh.
+
 ## If something goes wrong
 
 A watchdog runs from the start. After three restarts in a row that nobody asked for, the device sleeps an hour before

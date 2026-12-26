@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
-//! The picture: 200 x 200 dots, black or white.
+//! The picture, black or white: 200 x 200 dots for revision A's display, 250 x 122 for a wide one on the desk.
 
 use crate::font_data::{HUGE, LARGE, SMALL, TEXT};
 use crate::mind::{hash, Message, Note, Sun, View};
 use core::fmt::{self, Write};
 
 pub const SIZE: i32 = 200;
-const ROW: usize = SIZE as usize / 8;
+/// The wide display's, lying on its side
+pub const WIDE: (i32, i32) = (250, 122);
+const BYTES: usize = SIZE as usize * SIZE as usize / 8;
 
 pub struct Glyph {
     pub c: char,
@@ -33,30 +35,42 @@ impl Face {
 
 /// One bit a dot, 1 = white, eight dots a byte with the left one highest: as the display's controller takes it.
 #[derive(Clone)]
-pub struct Picture([u8; ROW * SIZE as usize]);
-
-impl Default for Picture {
-    fn default() -> Self {
-        Self::new()
-    }
+pub struct Picture {
+    width: i32,
+    height: i32,
+    bits: [u8; BYTES],
 }
 
 impl Picture {
-    pub const fn new() -> Self {
-        Picture([0xff; ROW * SIZE as usize])
+    const fn new(width: i32, height: i32) -> Self {
+        Picture { width, height, bits: [0xff; BYTES] }
+    }
+    pub fn width(&self) -> i32 {
+        self.width
+    }
+    pub fn height(&self) -> i32 {
+        self.height
+    }
+    /// Bytes in a line
+    fn row(&self) -> usize {
+        (self.width as usize).div_ceil(8)
     }
     pub fn bytes(&self) -> &[u8] {
-        &self.0
+        &self.bits[..self.row() * self.height as usize]
     }
     pub fn hash(&self) -> u32 {
-        hash(&self.0)
+        hash(self.bytes())
     }
+    /// Outside the picture everything is white.
     pub fn black(&self, x: i32, y: i32) -> bool {
-        self.0[y as usize * ROW + x as usize / 8] & (0x80 >> (x % 8)) == 0
+        (0..self.width).contains(&x)
+            && (0..self.height).contains(&y)
+            && self.bits[y as usize * self.row() + x as usize / 8] & (0x80 >> (x % 8)) == 0
     }
     fn dot(&mut self, x: i32, y: i32, black: bool) {
-        if (0..SIZE).contains(&x) && (0..SIZE).contains(&y) {
-            let (byte, bit) = (&mut self.0[y as usize * ROW + x as usize / 8], 0x80 >> (x % 8));
+        if (0..self.width).contains(&x) && (0..self.height).contains(&y) {
+            let at = y as usize * self.row() + x as usize / 8;
+            let (byte, bit) = (&mut self.bits[at], 0x80 >> (x % 8));
             if black {
                 *byte &= !bit;
             } else {
@@ -196,29 +210,86 @@ fn wants(n: Note) -> bool {
     !matches!(n, Note::Watered(_) | Note::None)
 }
 
-pub fn draw(name: &str, v: &View) -> Picture {
-    let mut p = Picture::new();
-
-    p.fill(0, 0, SIZE, 26, true);
+/// The black band along the top: the plant's name and the cells.
+fn head(p: &mut Picture, name: &str, v: &View) {
+    let right = p.width;
+    p.fill(0, 0, right, 26, true);
     let mut end = name.len();
-    let room = if v.battery.is_some() { 160 } else { 186 };
+    let room = right - if v.battery.is_some() { 40 } else { 14 };
     while LARGE.width(&name[..end]) > room {
         end = name[..end].char_indices().next_back().map_or(0, |(i, _)| i);
     }
     p.text(&LARGE, 7, 3, &name[..end], false);
     if let Some(bars) = v.battery {
-        p.frame(170, 7, 20, 12, 2, false);
-        p.fill(190, 10, 3, 6, false);
+        p.frame(right - 30, 7, 20, 12, 2, false);
+        p.fill(right - 10, 10, 3, 6, false);
         for i in 0..bars.min(3) as i32 {
-            p.fill(173 + 5 * i, 10, 4, 6, false);
+            p.fill(right - 27 + 5 * i, 10, 4, 6, false);
         }
     }
+}
 
+/// The soil's number, its top left corner at 79, y. Returns where it ends.
+fn soil(p: &mut Picture, y: i32, v: &View) -> i32 {
+    let number = v.moisture.map_or_else(|| Line::of(format_args!("--")), |m| Line::of(format_args!("{m}")));
+    let x = p.text(&HUGE, 79, y, number.str(), true);
+    p.text(&LARGE, x + 2, y + 23, "%", true)
+}
+
+fn urgent(m: Message) -> bool {
+    matches!(m, Message::WaterNow | Message::NewBatteries)
+}
+
+fn sun(s: Sun) -> &'static str {
+    match s {
+        Sun::Unknown => "",
+        Sun::Low => "Sun low",
+        Sun::Fine => "Sun ok",
+        Sun::High => "Sun high",
+    }
+}
+
+/// The picture for the wide display: the same words, without the scale.
+pub fn draw_wide(name: &str, v: &View) -> Picture {
+    let (width, height) = WIDE;
+    let mut p = Picture::new(width, height);
+    head(&mut p, name, v);
+    p.plant(v.thirsty);
+    soil(&mut p, 23, v);
+
+    let mut right = |y, l: Line| {
+        p.text(&SMALL, width - 4 - SMALL.width(l.str()), y, l.str(), true);
+    };
+    if let Some(t) = v.air {
+        right(28, Line::of(format_args!("{t} °C")));
+    }
+    if let Some(h) = v.humidity {
+        right(43, Line::of(format_args!("{h} %")));
+    }
+    right(58, Line::of(format_args!("{}", sun(v.sun))));
+
+    let urgent = urgent(v.message);
+    p.frame(80, 76, 166, 24, 2, true);
+    if urgent {
+        p.fill(80, 76, 166, 24, true);
+    }
+    let line = message(v.message);
+    p.text(&TEXT, 163 - TEXT.width(line.str()) / 2, 79, line.str(), !urgent);
+    let foot = note(v.note);
+    if wants(v.note) {
+        p.fill(78, 103, 172, 19, true);
+    }
+    p.text(&SMALL, 164 - SMALL.width(foot.str()) / 2, 104, foot.str(), !wants(v.note));
+    p
+}
+
+/// The picture for revision A's display.
+pub fn draw(name: &str, v: &View) -> Picture {
+    let mut p = Picture::new(SIZE, SIZE);
+    head(&mut p, name, v);
     p.plant(v.thirsty);
     p.text(&SMALL, 82, 29, "Soil", true);
-    let number = v.moisture.map_or_else(|| Line::of(format_args!("--")), |m| Line::of(format_args!("{m}")));
-    let x = p.text(&HUGE, 79, 38, number.str(), true);
-    p.text(&LARGE, x + 2, 61, "%", true);
+    soil(&mut p, 38, v);
     // the scale, from the driest to the wettest, with marks at the limits
     p.frame(80, 96, 112, 14, 2, true);
     if let Some(m) = v.moisture {
@@ -229,7 +300,7 @@ pub fn draw(name: &str, v: &View) -> Picture {
         p.fill(82 + 106 * limit.min(100) as i32 / 100, 110, 2, 4, true);
     }
 
-    let urgent = matches!(v.message, Message::WaterNow | Message::NewBatteries);
+    let urgent = urgent(v.message);
     p.frame(6, 119, 188, 30, 2, true);
     if urgent {
         p.fill(6, 119, 188, 30, true);
@@ -244,12 +315,7 @@ pub fn draw(name: &str, v: &View) -> Picture {
         let l = Line::of(format_args!("{h} %RH"));
         p.text(&SMALL, 98 - SMALL.width(l.str()) / 2, 155, l.str(), true);
     }
-    let sun = match v.sun {
-        Sun::Unknown => "",
-        Sun::Low => "Sun low",
-        Sun::Fine => "Sun ok",
-        Sun::High => "Sun high",
-    };
+    let sun = sun(v.sun);
     p.text(&SMALL, 194 - SMALL.width(sun), 155, sun, true);
 
     let foot = note(v.note);
@@ -271,22 +337,29 @@ mod tests {
         use Message::*;
         for m in [WaterNow, NewBatteries, Thanks, NoSoilSensor, Calibrate, TooCold, TooHot, TooWet, WaterToday, WaterTomorrow, WaterIn(14), SoilFine] {
             assert!(LARGE.width(message(m).str()) <= 180, "{m:?}");
+            assert!(TEXT.width(message(m).str()) <= 160, "wide, {m:?}");
         }
         for n in [Note::NewBatteries, Note::TurnPot, Note::MoreLight, Note::LessLight, Note::Watered(0), Note::Watered(1), Note::Watered(365), Note::None] {
             assert!(TEXT.width(note(n).str()) <= 194, "{n:?}");
+            assert!(SMALL.width(note(n).str()) <= 170, "wide, {n:?}: {}", SMALL.width(note(n).str()));
         }
         // the row above the foot, at its widest
         assert!(SMALL.width("-10 °C") + SMALL.width("100 %RH") / 2 <= 98 - 7);
         assert!(SMALL.width("100 %RH") / 2 + SMALL.width("Sun high") <= 194 - 98);
         assert!(HUGE.width("100") + 2 + LARGE.width("%") <= SIZE - 79);
+        // the wide one: the column beside the number
+        for (number, beside) in [("100", "100 %"), ("100", "-10 °C"), ("100", "Sun high")] {
+            let end = 79 + HUGE.width(number) + 2 + if beside == "Sun high" { 0 } else { LARGE.width("%") };
+            assert!(end + SMALL.width(beside) <= WIDE.0 - 4, "{number} {beside}");
+        }
     }
 
     #[test]
     fn white_is_one() {
-        let mut p = Picture::new();
+        let mut p = Picture::new(SIZE, SIZE);
         assert!(p.bytes().iter().all(|&b| b == 0xff));
         p.dot(9, 1, true);
-        assert_eq!(p.bytes()[ROW + 1], 0b1011_1111);
+        assert_eq!(p.bytes()[25 + 1], 0b1011_1111);
         assert!(p.black(9, 1));
     }
 }

@@ -15,10 +15,13 @@ use esp_hal::peripherals::*;
 use esp_hal::spi::master::{Config as SpiConfig, Spi};
 use esp_hal::time::Rate;
 use esp_hal::Blocking;
-use greencraft_core::epaper::{self, Epaper};
+use greencraft_core::epaper::{self, Epaper, Panel};
 use greencraft_core::mind::Reading;
 use greencraft_core::screen::Picture;
 use greencraft_core::sensors;
+
+/// The display the firmware is built for.
+pub const PANEL: Panel = if cfg!(feature = "wide-display") { Panel::Wide } else { Panel::Square };
 
 /// Waits in place, for code that asks to be woken.
 pub struct Wait;
@@ -208,6 +211,7 @@ impl Board {
         let config = SpiConfig::default().with_frequency(Rate::from_mhz(4));
         let spi = Spi::new(self.spi.reborrow(), config).map_err(|_| epaper::Error::Spi)?;
         let mut display = Epaper {
+            panel: PANEL,
             spi: Wire {
                 spi: spi.with_sck(self.ep_scl.reborrow()).with_mosi(self.ep_sda.reborrow()),
                 cs: high(self.ep_cs.reborrow()),

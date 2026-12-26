@@ -8,8 +8,8 @@
 //! - [`sensors`]: the four chips on the I2C bus
 //! - [`settings`]: what can be set for a plant, as words and numbers
 //! - [`mind`]: what is remembered between measurements, and what follows from it: the message, the light, the sound
-//! - [`screen`]: the 200 x 200 picture
-//! - [`epaper`]: the SSD1681 that shows it
+//! - [`screen`]: the 200 x 200 picture, and one of 250 x 122
+//! - [`epaper`]: the SSD1681 that shows it, or an SSD1680 on the desk
 #![no_std]
 #![forbid(unsafe_code)]
 

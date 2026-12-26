@@ -14,7 +14,7 @@
 mod board;
 mod keep;
 
-use board::{high, low, Board, Colour};
+use board::{high, low, Board, Colour, PANEL};
 use core::fmt::Write as _;
 use core::future::Future;
 use craftcore::{is_cmd, Craft, Device, Info, Input as Lines, Platform, Reply, Sink};
@@ -28,6 +28,7 @@ use esp_hal::rtc_cntl::{reset_reason, Rtc, RwdtStage, SocResetReason};
 use esp_hal::system::Cpu;
 use esp_hal::time::{Duration, Instant};
 use esp_hal::usb::usb_serial_jtag::UsbSerialJtag;
+use greencraft_core::epaper::Panel;
 use greencraft_core::mind::{Mind, Reading, Wake};
 use greencraft_core::screen;
 use greencraft_core::settings::{Settings, KEYS};
@@ -90,7 +91,11 @@ impl Pot {
 
     /// Writes the display if there is something new. The supply has to be on.
     async fn show(&mut self, anyway: bool) -> bool {
-        let picture = screen::draw(self.set.name(), &self.mind.view(&self.set));
+        let view = self.mind.view(&self.set);
+        let picture = match PANEL {
+            Panel::Square => screen::draw(self.set.name(), &view),
+            Panel::Wide => screen::draw_wide(self.set.name(), &view),
+        };
         if !anyway && !self.mind.stale(picture.hash()) {
             return true;
         }

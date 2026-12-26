@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Draws the display in a few situations, as PBM pictures: cargo run --example screens -- FOLDER
 use greencraft_core::mind::{Message, Note, Sun, View};
-use greencraft_core::screen::{draw, SIZE};
+use greencraft_core::screen::{draw, draw_wide};
 use std::io::Write;
 
 fn main() -> std::io::Result<()> {
@@ -19,9 +19,11 @@ fn main() -> std::io::Result<()> {
         ("new", "My plant", View { message: Message::Calibrate, note: Note::None, moisture: None, sun: Sun::Unknown, ..fine }),
     ];
     for (file, name, view) in screens {
-        let mut f = std::fs::File::create(folder.join(file).with_extension("pbm"))?;
-        writeln!(f, "P4\n{SIZE} {SIZE}")?;
-        f.write_all(&draw(name, &view).bytes().iter().map(|b| !b).collect::<Vec<_>>())?;
+        for (file, p) in [(file.to_string(), draw(name, &view)), (format!("{file}-wide"), draw_wide(name, &view))] {
+            let mut f = std::fs::File::create(folder.join(file).with_extension("pbm"))?;
+            writeln!(f, "P4\n{} {}", p.width(), p.height())?;
+            f.write_all(&p.bytes().iter().map(|b| !b).collect::<Vec<_>>())?;
+        }
     }
     Ok(())
 }

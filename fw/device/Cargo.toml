@@ -9,6 +9,10 @@ license = "Apache-2.0"
 repository = "https://github.com/hardcraft-ai/greencraft"
 publish = false
 
+[features]
+# a 2.13" 250 x 122 display (SSD1680) on the desk, instead of revision A's 1.54"
+wide-display = []
+
 [dependencies]
 greencraft-core = { path = "../core" }
 craftcore = { git = "https://github.com/hardcraft-ai/craftcore", rev = "c9f2b7133b3f9f1a1ca510fa3750eae09288700b" }
