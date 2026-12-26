@@ -36,7 +36,7 @@ These are what the board is designed for. The parts are there; the firmware that
 | Soil electrode | Calculated only. It has to be measured and calibrated in dry and wet soil. |
 | Battery life | Calculated only, without the light and the beeper: about 3 years measuring once an hour, about 11 months every 15 minutes. |
 | Display | WeAct Studio's 1.54 inch module. Its holes and pins are placed after the maker's drawing; not tried with a real one. |
-| Firmware | Not started. |
+| Firmware (`fw/`) | Begun. What it decides and draws is written and tested on a computer; the part that runs on the board is not. See [fw/README.md](fw/README.md). |
 
 ## Build one?
 
