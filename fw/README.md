@@ -5,7 +5,7 @@ In Rust. Two parts, so that nearly all of it can be tried without a board:
 | Part | What | State |
 |---|---|---|
 | `core/` | The sensors, the display's controller, what is remembered in sleep, when to ask for water, light, a turn or batteries, and the picture | Written. Tested on a computer against made-up pots and a made-up bus. **Not run on a board.** |
-| the device | Pins, sleep, the soil measurement's 1 MHz drive, light, beeper, button, settings over USB | Not started |
+| `device/` | Revision A's pins, sleep, the soil measurement's 1 MHz drive, display, light, beeper, button, settings in flash, commands over USB | Written, and builds for the ESP32-C6. **Never run on any chip.** |
 
 ![Six pictures of the display, among them one that says water in 3 days, one that asks for water and one that asks for batteries](../docs/img/firmware-screens.png)
 
@@ -26,7 +26,47 @@ Moisture is a scale of the pot's own: 0 % is the soil you called dry, 100 % the 
 given the display says "Not calibrated". All limits are settings (`core/src/settings.rs`); the defaults are first
 guesses, not advice for any plant.
 
-## Try it
+## The button
+
+| Press | What it means | Answer |
+|---|---|---|
+| short | I watered it | a beep and a green flash |
+| 3 s | this soil is soaked: the 100 % point | two more beeps |
+| 8 s | this soil is dry: the 0 % point | three more beeps |
+
+Going past 3 s on the way to 8 s sets the dry point only.
+
+## Over USB
+
+With a computer on the port the device stays awake and speaks [craftcore](https://github.com/hardcraft-ai/craftcore)'s
+line protocol on a serial port: `++help` lists the commands, `++read` measures, `++set` lists the settings and
+`++set name Monstera` changes one. A sleeping device is not seen by the computer: press the button or reset first.
+
+## Build and flash
+
+Rust with the target `riscv32imac-unknown-none-elf`, and [espflash](https://github.com/esp-rs/espflash):
+
+```sh
+cd fw/device
+cargo build --release
+cargo run --release        # flashes the board on the USB port, and shows its serial port
+```
+
+## If something goes wrong
+
+A watchdog runs from the start. After three restarts in a row that nobody asked for, the device sleeps an hour before
+it tries again, so that a fault does not empty the cells; the button tries again at once. A sensor that does not answer
+leaves its place on the display empty and the others working.
+
+## To be found out on a real board
+
+- that it sleeps at the current that was calculated, and that button and clock wake it
+- the soil input's readings in dry and soaked soil, and whether a straight line between them will do
+- the display: its waveform, which way up the picture is, and whether four seconds is what a refresh takes
+- how far the magnetic field changes when a pot is turned
+- whether the light and the beeper are noticed, and not a nuisance
+
+## Try the judgement without a board
 
 ```sh
 cd fw/core

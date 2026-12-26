@@ -10,7 +10,7 @@ paper-like display, and calls for help with a bright light and a beep. No app an
 *Drawn from the design files, not a photograph. The picture on the display is an example, not a measurement.*
 
 > **Status:** revision A, designed in December 2026 and about to be made as a small first batch, to learn from.
-> **No board has been built or measured, and there is no firmware yet.** Expect mistakes in it.
+> **No board has been built or measured, and the firmware has not run on one.** Expect mistakes in it.
 
 ## What it is made to do
 
@@ -24,7 +24,7 @@ paper-like display, and calls for help with a bright light and a beep. No app an
   programming, and powers the board too.
 - **Talk only if you want it to.** The controller, an ESP32-C6, has Wi-Fi, Bluetooth and Thread. The display alone is to be enough.
 
-These are what the board is designed for. The parts are there; the firmware that does it is still to be written.
+These are what the board is designed for. The parts are there; the firmware that does it is written but untried.
 
 ## What exists
 
@@ -36,7 +36,7 @@ These are what the board is designed for. The parts are there; the firmware that
 | Soil electrode | Calculated only. It has to be measured and calibrated in dry and wet soil. |
 | Battery life | Calculated only, without the light and the beeper: about 3 years measuring once an hour, about 11 months every 15 minutes. |
 | Display | WeAct Studio's 1.54 inch module. Its holes and pins are placed after the maker's drawing; not tried with a real one. |
-| Firmware (`fw/`) | Begun. What it decides and draws is written and tested on a computer; the part that runs on the board is not. See [fw/README.md](fw/README.md). |
+| Firmware (`fw/`) | First version written, in Rust. What it decides and draws is tested on a computer; the whole builds for the ESP32-C6 but **has not run on a board**. See [fw/README.md](fw/README.md). |
 
 ## Build one?
 

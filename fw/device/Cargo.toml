@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "greencraft"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.100"
+description = "GreenCraft's firmware for the ESP32-C6"
+license = "Apache-2.0"
+repository = "https://github.com/hardcraft-ai/greencraft"
+publish = false
+
+[dependencies]
+greencraft-core = { path = "../core" }
+craftcore = { git = "https://github.com/hardcraft-ai/craftcore", rev = "c9f2b7133b3f9f1a1ca510fa3750eae09288700b" }
+craftcore-store = { git = "https://github.com/hardcraft-ai/craftcore", rev = "c9f2b7133b3f9f1a1ca510fa3750eae09288700b" }
+esp-hal = { version = "1.3", features = ["esp32c6", "unstable"] }
+esp-storage = { version = "0.11", features = ["esp32c6", "embedded-storage"] }
+esp-bootloader-esp-idf = { version = "0.7", features = ["esp32c6"] }
+embedded-hal = "1.0"
+embedded-hal-async = "1.0"
+embedded-storage = "0.3"
+nb = "1"
+
+# A pot's memory is small and its flash slow: the same optimising in both profiles, as esp-hal asks for
+[profile.dev]
+opt-level = "s"
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+debug = 2

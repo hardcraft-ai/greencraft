@@ -102,6 +102,44 @@ impl Settings {
 
     /// Sets one by its name. An error says what is wrong, and nothing has changed.
     pub fn set(&mut self, key: &str, value: &str) -> Result<(), &'static str> {
+        let mut new = *self;
+        new.put(key, value)?;
+        new.check()?;
+        *self = new;
+        Ok(())
+    }
+
+    /// Reads what [`Settings::write`] wrote. Lines it does not know, from another version of the firmware, are left
+    /// out; None if what is left makes no sense together.
+    pub fn read(text: &str) -> Option<Self> {
+        let mut s = Self::default();
+        for (key, value) in text.lines().filter_map(|l| l.split_once('=')) {
+            let _ = s.put(key, value);
+        }
+        s.check().is_ok().then_some(s)
+    }
+
+    /// All of them, a line each: `dry=25`.
+    pub fn write(&self, to: &mut impl Write) -> fmt::Result {
+        for (key, _) in KEYS {
+            write!(to, "{key}=")?;
+            self.get(key, to)?;
+            to.write_str("\n")?;
+        }
+        Ok(())
+    }
+
+    fn check(&self) -> Result<(), &'static str> {
+        if self.beacon != 0 && self.beacon < 5 {
+            return Err("5 seconds at least, or 0");
+        }
+        if self.dry >= self.wet || self.cold >= self.hot || self.light_min >= self.light_max {
+            return Err("the lower limit would not be below the upper one");
+        }
+        Ok(())
+    }
+
+    fn put(&mut self, key: &str, value: &str) -> Result<(), &'static str> {
         fn number<T: TryFrom<i32>>(v: &str, low: i32, high: i32) -> Result<T, &'static str> {
             let n: i32 = v.trim().parse().map_err(|_| "a whole number is wanted")?;
             if n < low || n > high {
@@ -109,7 +147,7 @@ impl Settings {
             }
             T::try_from(n).map_err(|_| "out of range")
         }
-        let mut new = *self;
+        let new = self;
         match key {
             "name" if !value.trim().is_empty() => new.set_name(value.trim()),
             "name" => return Err("a name is wanted"),
@@ -130,13 +168,6 @@ impl Settings {
             "battery" => new.battery = number(value, 0, 5500)?,
             _ => return Err("no such setting"),
         }
-        if new.beacon != 0 && new.beacon < 5 {
-            return Err("5 seconds at least, or 0");
-        }
-        if new.dry >= new.wet || new.cold >= new.hot || new.light_min >= new.light_max {
-            return Err("the lower limit would not be below the upper one");
-        }
-        *self = new;
         Ok(())
     }
 
@@ -209,6 +240,23 @@ mod tests {
             assert!(s.set(k, v).is_err(), "{k}={v}");
         }
         assert_eq!(s, Settings::default());
+    }
+
+    #[test]
+    fn what_was_written_is_read_whatever_the_order_of_the_limits() {
+        let mut s = Settings::default();
+        // both above the default of the other
+        for (k, v) in [("wet", "95"), ("dry", "90"), ("name", "Äiti = yrtti"), ("cold", "-5")] {
+            s.set(k, v).unwrap();
+        }
+        let mut text = String::new();
+        s.write(&mut text).unwrap();
+        assert!(text.len() < 400, "{}", text.len());
+        assert_eq!(Settings::read(&text), Some(s));
+        text.push_str("later=1\ndry=nonsense\n");
+        assert_eq!(Settings::read(&text), Some(s));
+        assert_eq!(Settings::read("dry=99"), None);
+        assert_eq!(Settings::read(""), Some(Settings::default()));
     }
 
     #[test]

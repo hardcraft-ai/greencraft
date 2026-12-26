@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
+# Name,   Type, SubType, Offset,   Size
+settings, data, undefined, 0x9000, 0x6000
+factory,  app,  factory, 0x10000,  0x200000

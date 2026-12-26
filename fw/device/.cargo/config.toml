@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+[build]
+target = "riscv32imac-unknown-none-elf"
+
+[target.riscv32imac-unknown-none-elf]
+runner = "espflash flash --chip esp32c6 --flash-size 4mb --partition-table partitions.csv --monitor"
+rustflags = ["-C", "link-arg=-Tlinkall.x"]
