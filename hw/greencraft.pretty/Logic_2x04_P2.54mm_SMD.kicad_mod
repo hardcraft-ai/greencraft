@@ -1,0 +1,185 @@
+(footprint "Logic_2x04_P2.54mm_SMD"
+	(version 20260206)
+	(generator "kicad-footprint-generator")
+	(layer "F.Cu")
+	(descr "Header for a logic analyser, 2x4, 2.54 mm: signals on the odd pins (1 = the top channel of the port, 7 = its first), ground on the even ones. The texts tell the net and the channel of each pin")
+	(tags "Through hole pin header THT 2x04 2.54mm double row")
+	(property "Reference" "REF**"
+		(at 1.27 10.2 0)
+		(layer "F.SilkS")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "PinHeader_2x04_P2.54mm_Vertical"
+		(at 1.27 11.72 0)
+		(layer "F.Fab")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "KiLib_Generator" "connector/pin_header_socket"
+		(at 0 0 0)
+		(layer "F.SilkS")
+		(hide yes)
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_line
+		(start -1.27 0)
+		(end 0 -1.27)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start -1.27 8.89)
+		(end -1.27 0)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start 0 -1.27)
+		(end 3.81 -1.27)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start 3.81 -1.27)
+		(end 3.81 8.89)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start 3.81 8.89)
+		(end -1.27 8.89)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 1.27 3.81 90)
+		(layer "F.Fab")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(fp_text user "${SHORT_NET_NAME(1)} D${CH1}"
+		(at -8.4 0 0)
+		(layer "F.SilkS")
+		(uuid "c1d7a1c6-1f33-48f4-b0b2-bb01e8d580da")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(fp_text user "${SHORT_NET_NAME(3)} D${CH3}"
+		(at -8.4 2.54 0)
+		(layer "F.SilkS")
+		(uuid "66785dd6-91b8-4dfa-903e-622bbdce8ad4")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(fp_text user "${SHORT_NET_NAME(5)} D${CH5}"
+		(at -8.4 5.08 0)
+		(layer "F.SilkS")
+		(uuid "5143aca6-7e27-40c3-b21a-e162b3ee1961")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(fp_text user "${SHORT_NET_NAME(7)} D${CH7}"
+		(at -8.4 7.62 0)
+		(layer "F.SilkS")
+		(uuid "3fafcabf-d8d0-4057-9777-c04ed1c4618d")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(fp_text user "GND"
+		(at 6.2 3.81 90)
+		(layer "F.SilkS")
+		(uuid "e32ab964-584e-4f6f-a05f-2b5268e05289")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(fp_text user "${SALEAE}"
+		(at -2.94 -2.6 0)
+		(layer "F.SilkS")
+		(uuid "c3ec2f31-6f1f-4658-ada3-c69fa86c91e6")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(fp_rect
+		(start -13.1 -3.30)
+		(end 6.9 9.4)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "a864ae7a-8ab6-443e-8108-2eff7f1246cd")
+	)
+	(fp_line (start -1.27 -1.38) (end 3.81 -1.38) (stroke (width 0.12) (type solid)) (layer "F.SilkS"))
+	(fp_line (start -1.27 9) (end 3.81 9) (stroke (width 0.12) (type solid)) (layer "F.SilkS"))
+	(fp_line (start -2.83 -0.9) (end -1.27 -0.9) (stroke (width 0.12) (type solid)) (layer "F.SilkS"))
+	(pad "1" smd rect (at -1.255 0) (size 3.15 1) (layers "F.Cu" "F.Mask" "F.Paste"))
+	(pad "2" smd rect (at 3.795 0) (size 3.15 1) (layers "F.Cu" "F.Mask" "F.Paste"))
+	(pad "3" smd rect (at -1.255 2.54) (size 3.15 1) (layers "F.Cu" "F.Mask" "F.Paste"))
+	(pad "4" smd rect (at 3.795 2.54) (size 3.15 1) (layers "F.Cu" "F.Mask" "F.Paste"))
+	(pad "5" smd rect (at -1.255 5.08) (size 3.15 1) (layers "F.Cu" "F.Mask" "F.Paste"))
+	(pad "6" smd rect (at 3.795 5.08) (size 3.15 1) (layers "F.Cu" "F.Mask" "F.Paste"))
+	(pad "7" smd rect (at -1.255 7.62) (size 3.15 1) (layers "F.Cu" "F.Mask" "F.Paste"))
+	(pad "8" smd rect (at 3.795 7.62) (size 3.15 1) (layers "F.Cu" "F.Mask" "F.Paste"))
+	(embedded_fonts no)
+	(model "${KICAD10_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_2x04_P2.54mm_Vertical_SMD.step" (offset (xyz 1.27 -3.81 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))
+)

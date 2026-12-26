@@ -1,0 +1,12 @@
+(version 1)
+
+# pcbcraft: begin. What follows is written by pcbcraft classes, and written anew by it.
+(rule "pcbcraft apart 1: Analog / USB"
+	(severity warning)
+	(condition "A.NetClass == 'Analog' && B.NetClass == 'USB'")
+	(constraint physical_clearance (min 1mm)))
+(rule "pcbcraft impedance zdiff 90 gap 0.2 on F.Cu: USB"
+	(layer "F.Cu")
+	(condition "A.NetClass == 'USB'")
+	(constraint track_width (opt 0.1860mm)))
+# pcbcraft: end

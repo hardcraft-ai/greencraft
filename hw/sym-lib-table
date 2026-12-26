@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "greencraft")(type "KiCad")(uri "${KIPRJMOD}/greencraft.kicad_sym")(options "")(descr "GreenCraft symbols"))
+)

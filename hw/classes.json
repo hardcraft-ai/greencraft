@@ -1,0 +1,7 @@
+{"classes": [
+ {"name": "Default", "track_width": 0.2, "clearance": 0.15, "via_diameter": 0.6, "via_drill": 0.3, "why": "comfortably above the fab's limits; all parts are 0603 or 0.4 mm pitch and wider"},
+ {"name": "Supply", "nets": ["VBUS", "/VBUS_IN", "/VBAT", "/VSYS", "+3V3", "GND"], "track_width": 0.5, "clearance": 0.15, "via_diameter": 0.6, "via_drill": 0.3, "why": "the radio's transmit peaks, under 0.5 A"},
+ {"name": "Sensor supply", "nets": ["/+3V3_SW"], "track_width": 0.3, "clearance": 0.15, "via_diameter": 0.6, "via_drill": 0.3, "why": "sensors and the display, some tens of mA"},
+ {"name": "USB", "nets": ["/USB_DP", "/USB_DM", "/D_P", "/D_N"], "zdiff": 90, "diff_pair_gap": 0.2, "clearance": 0.15, "why": "USB 2.0 full speed, 90 ohm over In1 ground"},
+ {"name": "Analog", "nets": ["/SOIL", "/ADC_MOIST", "/ADC_VBAT"], "track_width": 0.2, "clearance": 0.2, "apart": {"from": ["USB"], "by": 1.0}, "why": "the moisture detector and the battery divider are megohm nodes"}
+]}
