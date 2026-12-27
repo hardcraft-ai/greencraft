@@ -10,7 +10,8 @@ paper-like display, and calls for help with a bright light and a beep. No app an
 *Drawn from the design files, not a photograph. The picture on the display is an example, not a measurement.*
 
 > **Status:** revision A, designed in December 2026 and about to be made as a small first batch, to learn from.
-> **No board has been built or measured, and there is no firmware yet.** Expect mistakes in it.
+> **No board has been built or measured.** A first firmware is written, and has not been run on any hardware. Expect
+> mistakes in both.
 
 ## What it is made to do
 
@@ -24,7 +25,8 @@ paper-like display, and calls for help with a bright light and a beep. No app an
   programming, and powers the board too.
 - **Talk only if you want it to.** The controller, an ESP32-C6, has Wi-Fi, Bluetooth and Thread. The display alone is to be enough.
 
-These are what the board is designed for. The parts are there; the firmware that does it is still to be written.
+These are what the board is designed for. The parts are there, and a first firmware for them is in the branch
+[`wip/firmware`](https://github.com/hardcraft-ai/greencraft/tree/wip/firmware); none of it has been tried on a board.
 
 ## What exists
 
@@ -32,11 +34,12 @@ These are what the board is designed for. The parts are there; the firmware that
 |---|---|
 | Schematic ([PDF](docs/schematic-rev-a.pdf), `hw/`) | Drawn. KiCad's electrical check finds no errors. Not reviewed by a second person. |
 | Board (`hw/greencraft.kicad_pcb`) | Laid out, every connection routed. KiCad's design rule check finds no errors; its warnings are listed in [hw/README.md](hw/README.md). Not made yet. |
-| Datasheet ([PDF](docs/datasheet/GreenCraft-rev-A-datasheet.pdf)) | Issue 0.1, preliminary: design values only, each marked with where it comes from (the schematic, a maker's datasheet, the board file, or planned firmware). Written in `docs/datasheet/greencraft-rev-a.html`. |
+| Datasheet ([PDF](docs/datasheet/GreenCraft-rev-A-datasheet.pdf)) | Issue 0.2, preliminary: design values only, each marked with where it comes from (the schematic, a maker's datasheet, the board file, or planned firmware). Written in `docs/datasheet/greencraft-rev-a.html`. |
 | Soil electrode | Calculated only. It has to be measured and calibrated in dry and wet soil. |
 | Battery life | Calculated only, without the light and the beeper: about 3 years measuring once an hour, about 11 months every 15 minutes. |
 | Display | WeAct Studio's 1.54 inch module. Its holes and pins are placed after the maker's drawing; not tried with a real one. |
-| Firmware | Not started. |
+| Firmware | First version in the branch [`wip/firmware`](https://github.com/hardcraft-ai/greencraft/tree/wip/firmware), in Rust. It compiles, and its logic and pictures are tested on a computer. Not run on hardware. |
+| Extra pins | An I²C socket (J105) for one more sensor, and a header (J104) with the bus, the supply, the boot and reset lines, the serial port and one free pin, IO8. Neither is fitted. |
 
 ## Build one?
 
