@@ -32,11 +32,12 @@ These are what the board is designed for. The parts are there; the firmware that
 |---|---|
 | Schematic ([PDF](docs/schematic-rev-a.pdf), `hw/`) | Drawn. KiCad's electrical check finds no errors. Not reviewed by a second person. |
 | Board (`hw/greencraft.kicad_pcb`) | Laid out, every connection routed. KiCad's design rule check finds no errors; its warnings are listed in [hw/README.md](hw/README.md). Not made yet. |
-| Datasheet ([PDF](docs/datasheet/GreenCraft-rev-A-datasheet.pdf)) | Issue 0.1, preliminary: design values only, each marked with where it comes from (the schematic, a maker's datasheet, the board file, or planned firmware). Written in `docs/datasheet/greencraft-rev-a.html`. |
+| Datasheet ([PDF](docs/datasheet/GreenCraft-rev-A-datasheet.pdf)) | Issue 0.2, preliminary: design values only, each marked with where it comes from (the schematic, a maker's datasheet, the board file, or planned firmware). Written in `docs/datasheet/greencraft-rev-a.html`. |
 | Soil electrode | Calculated only. It has to be measured and calibrated in dry and wet soil. |
 | Battery life | Calculated only, without the light and the beeper: about 3 years measuring once an hour, about 11 months every 15 minutes. |
 | Display | WeAct Studio's 1.54 inch module. Its holes and pins are placed after the maker's drawing; not tried with a real one. |
 | Firmware (`fw/`) | First version written, in Rust. What it decides and draws is tested on a computer; the whole builds for the ESP32-C6 but **has not run on a board**. See [fw/README.md](fw/README.md). |
+| Extra pins | An I²C socket (J105) for one more sensor, and a header (J104) with the bus, the supply, the boot and reset lines, the serial port and one free pin, IO8. Neither is fitted. |
 
 ## Build one?
 

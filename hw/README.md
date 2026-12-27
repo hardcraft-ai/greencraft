@@ -22,11 +22,27 @@ the front. The board has `greencraft r1-x` printed on it. Licensed under CERN-OH
 | Q102 | Cuts the supply of the sensors and the display while the board sleeps |
 | U103 RT9080-33 | 3.3 V supply with a small current of its own |
 | Q101, D101 | Takes USB when it is there and the battery when not; stops a battery put in backwards |
-| J104 | Header for a logic analyser, not fitted |
+| J104 | 2x8 header, not fitted: measuring points and the pins left over (below) |
+| J105 | Place for a 4-pin I2C socket, not fitted: 1 ground, 2 switched 3.3 V (off while the board sleeps), 3 SDA, 4 SCL |
+
+J104, pin by pin:
+
+| Pin | Carries | Pin | Carries |
+|---|---|---|---|
+| 1 | MOIST_DRV | 2 | GND |
+| 3 | PER_EN_N, low when the sensors have power | 4 | GND |
+| 5 | SDA | 6 | GND |
+| 7 | SCL | 8 | GND |
+| 9 | +3V3 | 10 | GND |
+| 11 | IO8, the only pin with no other use | 12 | IO9, boot |
+| 13 | EN, reset | 14 | TXD0, also the display's chip select |
+| 15 | VSYS | 16 | RXD0, also the light's blue |
+
+Test pads for the supplies, the signals and ground are on the board for a scope or a bed of nails.
 
 ## Putting it together
 
-1. Have the front assembled. J103, J104 and D103 are marked "do not populate": they are not for the assembly house.
+1. Have the front assembled. J103, J104, J105 and D103 are marked "do not populate": they are not for the assembly house.
 2. Solder the light D103 to the back. Part used in the design: MHLA5319URGBDWT, common anode, pins red, anode, green, blue.
 3. Screw the display module to the back with four M3 screws and 2.5 mm spacers and solder its own 2x4 header, or put a socket
    there and use spacers of about 11 mm. **Brass or nylon, not steel:** steel disturbs the magnetic sensor.
@@ -37,18 +53,21 @@ the front. The board has `greencraft r1-x` printed on it. Licensed under CERN-OH
 On the layout as committed, 27 December 2026, with KiCad 10.0.8: no electrical errors; nothing unconnected; the board
 agrees with the schematic; no design rule errors, and these warnings:
 
-- 14 places where the analog lines run nearer to the USB lines than the 1 mm wished, 0.21 mm at the nearest;
+- 1 place where the battery's measuring line runs nearer to a USB line than the 1 mm wished: 0.83 mm;
 - 10 places where the printed outline of a connector crosses the board's edge, as the connectors stand over it;
-- 1 footprint (U105) that differs from the copy in KiCad's library.
+- 1 printed text (SDA) that touches a test pad, so a bit of it is left out;
+- 16 about footprints that differ from the copies in KiCad's library, or whose library was not at hand.
 
 The strip round the antenna is free of copper on every layer, and the ground is whole under the USB lines, the
-electrode's drive and the display's clock.
+electrode's drive and the display's clock. Ground vias stand every 2.5 mm round the edge of the head and of the stake's
+upper part, and beside every layer change of the drive and one of the two of the USB lines; the other has its nearest
+one 3.3 mm away.
 
 ## What is uncertain
 
 - The electrode: its size, the drive and the detector are calculated. Different soils will need their own calibration.
 - The 1 MHz drive on an 80 mm stake may radiate. Not measured.
-- Two layer changes, of a USB line and of the drive, have no ground via within 2.5 mm, and there is no row of ground vias round the edge.
+- The row of ground vias stops where the electrode begins, to keep holes out of the part in the soil, and has two gaps of 5 and 10 mm.
 - The light sensor and the buttons are on the side away from the display.
 - Whether the magnetic sensor can tell a turned pot beside the display's and the battery's metal.
 

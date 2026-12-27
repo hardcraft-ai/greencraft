@@ -10,7 +10,7 @@
 <text x="293.5" y="136.5" font-size="10.5" fill="#176f41" text-anchor="middle" font-weight="700">J102</text>
 <rect x="203.0" y="173.5" width="65.0" height="63.0" rx="1" fill="#ffffff" stroke="#2a241b" stroke-width="1.0"/>
 <text x="235.5" y="208.0" font-size="8.5" fill="#2a241b" text-anchor="middle" font-weight="400">BZ101</text>
-<rect x="100.8" y="209.3" width="100.5" height="63.9" rx="1" fill="#ffffff" stroke="#a5451b" stroke-width="0.9" stroke-dasharray="3 2"/>
+<rect x="95.0" y="209.4" width="107.0" height="59.1" rx="1" fill="#ffffff" stroke="#a5451b" stroke-width="0.9" stroke-dasharray="3 2"/>
 <rect x="270.0" y="195.8" width="38.0" height="28.4" rx="1" fill="#ffffff" stroke="#2a241b" stroke-width="1.0"/>
 <text x="289.0" y="213.0" font-size="8.5" fill="#2a241b" text-anchor="middle" font-weight="400">SW101</text>
 <rect x="270.0" y="228.8" width="38.0" height="28.4" rx="1" fill="#ffffff" stroke="#2a241b" stroke-width="1.0"/>
