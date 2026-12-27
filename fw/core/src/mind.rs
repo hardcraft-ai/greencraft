@@ -22,6 +22,12 @@ const PATIENCE: u32 = 6 * HOUR;
 /// Between beeps
 const BEEP_EVERY: u32 = 6 * HOUR;
 const NEVER: u32 = u32::MAX;
+/// The longer look back, for the page a telephone opens: moisture this often, over waterings too
+pub const STEP: u32 = 4 * HOUR;
+pub const HISTORY: usize = 72;
+/// Waterings whose drying is remembered, and how many of them have to be known before a pot is said to dry fast
+const DRIED: usize = 6;
+const USUAL: u32 = 3;
 
 /// One measurement. A sensor that did not answer is None.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -64,6 +70,8 @@ pub enum Note {
     TurnPot,
     MoreLight,
     LessLight,
+    /// The soil dries much faster than it used to: the roots may have filled the pot
+    DriesFast,
     /// Days ago
     Watered(u16),
     /// No watering seen yet
@@ -121,6 +129,14 @@ pub struct Mind {
     soil: [u16; SOIL],
     soil_n: u16,
     soil_at: u32,
+    /// Moisture every STEP, %, oldest first; 99 = not known
+    past: [u8; HISTORY],
+    past_n: u8,
+    past_at: u32,
+    /// How fast the soil dries now, tenths of % a day, and how fast it did before each of the last waterings; 0 = not
+    /// known
+    drying: u16,
+    dried: [u16; DRIED],
     /// Tenths of %, NEVER as u16 = unknown
     moisture: u16,
     watered_at: u32,
@@ -177,6 +193,11 @@ impl Mind {
             soil: [0; SOIL],
             soil_n: 0,
             soil_at: 0,
+            past: [99; HISTORY],
+            past_n: 0,
+            past_at: 0,
+            drying: 0,
+            dried: [0; DRIED],
             moisture: NO16,
             watered_at: NEVER,
             pressed_at: NEVER,
@@ -217,15 +238,27 @@ impl Mind {
 
     /// The button: the plant has been watered.
     pub fn watered(&mut self) {
-        self.watered_at = self.now;
         self.pressed_at = self.now;
+        self.water_came();
+    }
+
+    fn water_came(&mut self) {
+        self.watered_at = self.now;
         self.soil_n = 0;
         self.soil_at = self.now;
+        if self.drying != 0 {
+            self.dried.rotate_left(1);
+            self.dried[DRIED - 1] = self.drying;
+            self.drying = 0;
+        }
     }
 
     /// The calibration was changed: what was measured by the old one is of no use.
     pub fn calibrated(&mut self) {
         self.soil_n = 0;
+        self.past_n = 0;
+        self.drying = 0;
+        self.dried = [0; DRIED];
         self.moisture = NO16;
         self.thirsty = 0;
     }
@@ -245,6 +278,10 @@ impl Mind {
         self.take_light(r.lux, dt);
         self.saw(r.lux, s);
         self.take_moisture(r.soil_mv.and_then(|mv| s.moisture(mv)), s);
+        self.remember();
+        if let Some(v) = self.per_hour(s) {
+            self.drying = (v * 240.0 + 0.5) as u16;
+        }
 
         if let Some(f) = r.field {
             let apart = |a: &[i16; 3], b: &[i16; 3]| -> i32 {
@@ -304,9 +341,7 @@ impl Mind {
         let n = self.soil_n as usize;
         if let Some(&low) = self.soil[n.saturating_sub(3)..n].iter().min() {
             if m >= low + 80 {
-                self.watered_at = self.now;
-                self.soil_n = 0;
-                self.soil_at = self.now;
+                self.water_came();
             }
         }
         if self.soil_n == 0 || self.now - self.soil_at >= HOUR - 60 {
@@ -327,9 +362,52 @@ impl Mind {
         }
     }
 
-    /// Hours until the soil is as dry as the plant stands, from the straight line that fits the hours since watering
-    /// best. None: too few hours, or the soil is not drying.
-    pub fn hours_left(&self, s: &Settings) -> Option<f32> {
+    fn remember(&mut self) {
+        // a minute early is on time: the sleep's clock is not exact
+        let steps = if self.past_n == 0 { 1 } else { (self.now - self.past_at + 60) / STEP };
+        for i in 0..steps.min(HISTORY as u32) {
+            if self.past_n as usize == HISTORY {
+                self.past.rotate_left(1);
+                self.past_n -= 1;
+            }
+            // steps slept over are not known
+            let now = i + 1 == steps.min(HISTORY as u32) && self.moisture != NO16;
+            self.past[self.past_n as usize] = if now { ((self.moisture + 5) / 10).min(98) as u8 } else { 99 };
+            self.past_n += 1;
+        }
+        if steps > 0 {
+            self.past_at = self.now;
+        }
+    }
+
+    /// Moisture every [`STEP`], oldest first, 99 = not known, and the seconds since the last of them.
+    pub fn past(&self) -> (&[u8], u32) {
+        (&self.past[..self.past_n as usize], self.now.saturating_sub(self.past_at))
+    }
+
+    /// °C
+    pub fn soil_temperature(&self) -> Option<i16> {
+        (self.soil_t != NOI16).then_some(self.soil_t / 10)
+    }
+
+    /// mV
+    pub fn battery(&self) -> Option<u16> {
+        (self.battery != NO16).then_some(self.battery)
+    }
+
+    /// Seconds
+    pub fn since_watered(&self) -> Option<u32> {
+        self.since(self.watered_at)
+    }
+
+    /// Seconds
+    pub fn since_turned(&self) -> Option<u32> {
+        (self.turned[0] != NOI16).then(|| self.now.saturating_sub(self.turned_at))
+    }
+
+    /// % the soil loses in an hour, from the straight line that fits the hours since watering best. None: too few
+    /// hours, or the soil is not drying.
+    fn per_hour(&self, s: &Settings) -> Option<f32> {
         let mut kept = &self.soil[..self.soil_n as usize];
         let since = self.since(self.watered_at).unwrap_or(NEVER) / HOUR;
         // the hours right after watering are the first of those kept, if they have not dropped out yet
@@ -351,10 +429,23 @@ impl Mind {
             xx += x * x;
         }
         let per_hour = xy / xx / step / 10.0;
-        if per_hour > -0.02 {
+        (per_hour <= -0.02).then_some(-per_hour)
+    }
+
+    /// Hours until the soil is as dry as the plant stands, if it goes on drying as it does.
+    pub fn hours_left(&self, s: &Settings) -> Option<f32> {
+        if self.moisture == NO16 {
             return None;
         }
-        Some(((self.moisture as f32 / 10.0 - s.dry as f32) / -per_hour).max(0.0))
+        Some(((self.moisture as f32 / 10.0 - s.dry as f32) / self.per_hour(s)?).max(0.0))
+    }
+
+    /// How fast the soil dries since the last watering, and how fast it usually did before; % a day.
+    pub fn drying(&self) -> (Option<f32>, Option<f32>) {
+        let known = self.dried.iter().filter(|&&v| v != 0);
+        let n = known.clone().count() as u32;
+        let usual = known.map(|&v| v as u32).sum::<u32>() as f32 / 10.0 / n.max(1) as f32;
+        ((self.drying != 0).then_some(self.drying as f32 / 10.0), (n >= USUAL).then_some(usual))
     }
 
     /// Light of the last 24 hours, lux hours; None before that many have passed.
@@ -411,6 +502,8 @@ impl Mind {
             Note::NewBatteries
         } else if turn_due {
             Note::TurnPot
+        } else if matches!(self.drying(), (Some(now), Some(usual)) if now > 1.5 * usual) {
+            Note::DriesFast
         } else if sun == Sun::Low {
             Note::MoreLight
         } else if sun == Sun::High {
@@ -490,14 +583,14 @@ impl Mind {
         let m = self;
         for v in [
             &mut m.now, &mut m.measured_at, &mut m.soil_at, &mut m.watered_at, &mut m.pressed_at, &mut m.light_at,
-            &mut m.light_sum, &mut m.turned_at, &mut m.beeped_at, &mut m.picture, &mut m.pictured_at,
+            &mut m.light_sum, &mut m.turned_at, &mut m.beeped_at, &mut m.picture, &mut m.pictured_at, &mut m.past_at,
         ] {
             let mut b = v.to_le_bytes();
             io.go(&mut b);
             *v = u32::from_le_bytes(b);
         }
-        let words = [&mut m.soil_n, &mut m.moisture, &mut m.lux, &mut m.battery];
-        for v in words.into_iter().chain(&mut m.soil).chain(&mut m.light) {
+        let words = [&mut m.soil_n, &mut m.moisture, &mut m.lux, &mut m.battery, &mut m.drying];
+        for v in words.into_iter().chain(&mut m.soil).chain(&mut m.light).chain(&mut m.dried) {
             let mut b = v.to_le_bytes();
             io.go(&mut b);
             *v = u16::from_le_bytes(b);
@@ -508,13 +601,14 @@ impl Mind {
             io.go(&mut b);
             *v = i16::from_le_bytes(b);
         }
-        for v in [&mut m.thirsty, &mut m.weary, &mut m.light_n, &mut m.dark] {
+        for v in [&mut m.thirsty, &mut m.weary, &mut m.light_n, &mut m.dark, &mut m.past_n] {
             io.go(core::slice::from_mut(v));
         }
+        io.go(&mut m.past);
     }
 
     /// Bytes [`Mind::save`] takes.
-    pub const SIZE: usize = 11 * 4 + (4 + SOIL + 24) * 2 + (4 + 6) * 2 + 4 + 4;
+    pub const SIZE: usize = 12 * 4 + (5 + SOIL + 24 + DRIED) * 2 + (4 + 6) * 2 + 5 + HISTORY + 4;
 
     /// As bytes with a checksum, for the memory that stays on in sleep.
     pub fn save(&self) -> [u8; Self::SIZE] {
@@ -536,7 +630,7 @@ impl Mind {
         }
         let mut m = Mind::new();
         m.each(&mut Reader(data));
-        (m.soil_n as usize <= SOIL && m.light_n <= 24).then_some(m)
+        (m.soil_n as usize <= SOIL && m.light_n <= 24 && m.past_n as usize <= HISTORY).then_some(m)
     }
 }
 
@@ -561,5 +655,5 @@ impl Io for Reader<'_> {
 
 /// FNV-1a, begun from this layout's own number, so that zeros are no valid memory.
 pub fn hash(data: &[u8]) -> u32 {
-    data.iter().fold(0x811c_9dc5 ^ 1, |h, &b| (h ^ b as u32).wrapping_mul(16_777_619))
+    data.iter().fold(0x811c_9dc5 ^ 2, |h, &b| (h ^ b as u32).wrapping_mul(16_777_619))
 }

@@ -9,6 +9,7 @@
 //! - [`settings`]: what can be set for a plant, as words and numbers
 //! - [`mind`]: what is remembered between measurements, and what follows from it: the message, the light, the sound
 //! - [`screen`]: the 200 x 200 picture, and one of 250 x 122
+//! - [`share`]: what the pot knows, as a link; [`qr`]: the code a telephone's camera reads it from
 //! - [`epaper`]: the SSD1681 that shows it, or an SSD1680 on the desk
 #![no_std]
 #![forbid(unsafe_code)]
@@ -20,6 +21,8 @@ pub mod epaper;
 #[rustfmt::skip]
 mod font_data;
 pub mod mind;
+pub mod qr;
 pub mod screen;
 pub mod sensors;
 pub mod settings;
+pub mod share;

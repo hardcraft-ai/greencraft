@@ -3,6 +3,7 @@
 
 use crate::font_data::{HUGE, LARGE, SMALL, TEXT};
 use crate::mind::{hash, Message, Note, Sun, View};
+use crate::qr::{self, Code};
 use core::fmt::{self, Write};
 
 pub const SIZE: i32 = 200;
@@ -198,6 +199,7 @@ fn note(n: Note) -> Line {
         Note::TurnPot => Line::of(format_args!("Turn the pot today")),
         Note::MoreLight => Line::of(format_args!("Would like more light")),
         Note::LessLight => Line::of(format_args!("Too much sun here")),
+        Note::DriesFast => Line::of(format_args!("Dries fast: new pot?")),
         Note::Watered(0) => Line::of(format_args!("Watered today")),
         Note::Watered(1) => Line::of(format_args!("Watered yesterday")),
         Note::Watered(d) => Line::of(format_args!("Watered {d} days ago")),
@@ -283,6 +285,23 @@ pub fn draw_wide(name: &str, v: &View) -> Picture {
     p
 }
 
+/// The code alone on revision A's display, or with a word beside it on the wide one.
+pub fn draw_code(code: &Code, wide: bool) -> Picture {
+    let (width, height, dot) = if wide { (WIDE.0, WIDE.1, 2) } else { (SIZE, SIZE, 4) };
+    let mut p = Picture::new(width, height);
+    let edge = (height - dot * qr::SIZE as i32) / 2;
+    for y in 0..qr::SIZE {
+        for x in 0..qr::SIZE {
+            p.fill(edge + dot * x as i32, edge + dot * y as i32, dot, dot, code.black(x, y));
+        }
+    }
+    if wide {
+        p.text(&LARGE, 125, 38, "Scan me", true);
+        p.text(&SMALL, 125, 63, "no app needed", true);
+    }
+    p
+}
+
 /// The picture for revision A's display.
 pub fn draw(name: &str, v: &View) -> Picture {
     let mut p = Picture::new(SIZE, SIZE);
@@ -339,7 +358,7 @@ mod tests {
             assert!(LARGE.width(message(m).str()) <= 180, "{m:?}");
             assert!(TEXT.width(message(m).str()) <= 160, "wide, {m:?}");
         }
-        for n in [Note::NewBatteries, Note::TurnPot, Note::MoreLight, Note::LessLight, Note::Watered(0), Note::Watered(1), Note::Watered(365), Note::None] {
+        for n in [Note::NewBatteries, Note::TurnPot, Note::MoreLight, Note::LessLight, Note::DriesFast, Note::Watered(0), Note::Watered(1), Note::Watered(365), Note::None] {
             assert!(TEXT.width(note(n).str()) <= 194, "{n:?}");
             assert!(SMALL.width(note(n).str()) <= 170, "wide, {n:?}: {}", SMALL.width(note(n).str()));
         }

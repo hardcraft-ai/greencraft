@@ -226,3 +226,63 @@ fn memory_that_was_off_is_not_believed() {
     assert!(Mind::load(&[0; Mind::SIZE]).is_none());
     assert!(Mind::load(&[0xff; Mind::SIZE]).is_none());
 }
+
+#[test]
+fn a_link_tells_the_past() {
+    use greencraft_core::share::{Link, PAGE};
+    let mut pot = Pot::new(0.25);
+    pot.live(20 * DAY);
+    // the longest name, and what a link makes of letters it does not have; every one costs some of the past
+    for (name, written, points) in [
+        ("Monstera", "Monstera", 72),
+        ("My plant", "My%20plant", 72),
+        ("Äiti 50%", "%C3%84iti%2050%25", 72),
+        ("ääääääääääää", "%C3%A4%C3%A4%C3%A4%C3%A4%C3%A4%C3%A4%C3%A4%C3%A4%C3%A4%C3%A4%C3%A4%C3%A4", 16),
+    ] {
+        pot.set.set("name", name).unwrap();
+        let link = Link::of(&pot.mind, &pot.set);
+        let text = link.to_string();
+        let (digits, name) = text.strip_prefix(PAGE).unwrap().split_once('.').unwrap();
+        assert_eq!(name, written);
+        assert!(digits.starts_with('1'));
+        let past: Vec<u8> = (45..digits.len()).step_by(2).map(|i| digits[i..][..2].parse().unwrap()).collect();
+        assert!(past.len() >= points, "{name}: {}", past.len());
+        assert!(past.iter().all(|&m| m < 99), "{past:?}");
+        // the latest is what the display shows, or nearly
+        assert!((*past.last().unwrap() as i32 - digits[1..4].parse::<i32>().unwrap()).abs() <= 3);
+        assert!(link.code().is_some(), "{name}: every link has to fit");
+    }
+}
+
+#[test]
+fn a_new_pot_has_a_link_too() {
+    let pot = Pot::new(0.2);
+    let link = greencraft_core::share::Link::of(&pot.mind, &pot.set);
+    assert!(link.to_string().ends_with("0.My%20plant") && link.code().is_some());
+}
+
+#[test]
+fn says_when_the_soil_dries_faster_than_it_used_to() {
+    let mut p = Pot::new(0.25);
+    p.set.set("turn", "0").unwrap();
+    let week = |p: &mut Pot| {
+        p.live(6 * DAY);
+        p.soil = 70.0;
+        p.mind.watered();
+    };
+    for _ in 0..4 {
+        week(&mut p);
+        assert_ne!(p.view().note, Note::DriesFast);
+    }
+    let usual = p.mind.drying().1.unwrap();
+    assert!((usual - 6.0).abs() < 0.6, "{usual}");
+    // a warmer week is not a small pot
+    p.thirst = 0.3;
+    p.live(3 * DAY);
+    assert_ne!(p.view().note, Note::DriesFast);
+    p.soil = 70.0;
+    p.mind.watered();
+    p.thirst = 0.5;
+    p.live(3 * DAY);
+    assert_eq!(p.view().note, Note::DriesFast);
+}

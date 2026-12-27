@@ -19,6 +19,8 @@ In Rust. Two parts, so that nearly all of it can be tried without a board:
   **never in the dark**. The button silences it for 6 hours; if the soil is still dry then, it asks again.
 - **Watering seen by itself.** Soil 8 points wetter within three hours counts as watered, button or not.
 - **Turning.** A reminder every 14 days. A lasting change of the magnetic field counts as a turn, so nothing has to be pressed.
+- **A pot grown too small.** Soil that dries half again as fast as it did before the last waterings brings the line "Dries
+  fast: new pot?". A hot week can do the same.
 - **Light.** The light of the last 24 hours together, against what the plant needs.
 - **Few refreshes.** The display is written only when its picture changes, and once a day.
 
@@ -31,15 +33,26 @@ guesses, not advice for any plant.
 | Press | What it means | Answer |
 |---|---|---|
 | short | I watered it | a beep and a green flash |
+| twice, quickly | show me more | two beeps, and a QR code on the display |
 | 3 s | this soil is soaked: the 100 % point | two more beeps |
 | 8 s | this soil is dry: the 0 % point | three more beeps |
 
 Going past 3 s on the way to 8 s sets the dry point only.
 
+## The code
+
+![The display with a QR code](../docs/img/firmware-code.png)
+
+A telephone's camera opens a page that shows the figures and draws the moisture of the last twelve days. No app, no
+pairing, no Wi-Fi. All of it is in the link, after the `#`: a browser does not send that part, so nobody but the
+telephone learns anything about the plant. What the digits mean is in `core/src/share.rs`, and the page is
+[hardcraft.ai/pot](https://hardcraft.ai/pot/); its address is `PAGE` in the same file, if you want a page of your own.
+The next measurement, within the hour, brings the usual picture back.
+
 ## Over USB
 
 With a computer on the port the device stays awake and speaks [craftcore](https://github.com/hardcraft-ai/craftcore)'s
-line protocol on a serial port: `++help` lists the commands, `++read` measures, `++set` lists the settings and
+line protocol on a serial port: `++help` lists the commands, `++read` measures, `++code` gives the link to the plant's page, `++set` lists the settings and
 `++set name Monstera` changes one. A sleeping device is not seen by the computer: press the button or reset first.
 
 ## Build and flash

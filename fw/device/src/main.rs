@@ -4,6 +4,7 @@
 //! Deep sleep ends in a restart, so each round is one run of `main`. The button is the other thing that wakes it:
 //!
 //!   a press            the plant has been watered
+//!   two quick presses  a code for a telephone's camera: a page with the figures and the last days
 //!   held for 3 s       this soil is soaked: the 100 % point (two beeps)
 //!   held for 8 s       this soil is dry: the 0 % point (three beeps)
 //!
@@ -32,6 +33,7 @@ use greencraft_core::epaper::Panel;
 use greencraft_core::mind::{Mind, Reading, Wake};
 use greencraft_core::screen;
 use greencraft_core::settings::{Settings, KEYS};
+use greencraft_core::share::Link;
 
 esp_bootloader_esp_idf::esp_app_desc!();
 
@@ -49,6 +51,8 @@ const DOG: Duration = Duration::from_secs(40);
 const FALLS: u32 = 3;
 const HELD_WET: u64 = 3000;
 const HELD_DRY: u64 = 8000;
+/// The longest pause between two presses that belong together
+const TWICE: Duration = Duration::from_millis(400);
 
 struct Pot {
     board: Board,
@@ -89,6 +93,25 @@ impl Pot {
         r
     }
 
+    /// Measures, and shows the code for a telephone. The next measurement brings the usual picture back.
+    async fn share(&mut self) -> (Link, bool) {
+        self.tick();
+        let r = self.board.read().await;
+        self.mind.measured(&r, &self.set);
+        let link = Link::of(&self.mind, &self.set);
+        let mut shown = false;
+        if let Some(code) = link.code() {
+            let picture = screen::draw_code(&code, matches!(PANEL, Panel::Wide));
+            shown = self.board.show(&picture).await.is_ok();
+            if shown {
+                self.mind.pictured(picture.hash());
+            }
+        }
+        self.board.supply(false);
+        self.tick();
+        (link, shown)
+    }
+
     /// Writes the display if there is something new. The supply has to be on.
     async fn show(&mut self, anyway: bool) -> bool {
         let view = self.mind.view(&self.set);
@@ -123,7 +146,7 @@ impl Pot {
         self.board.flash(Colour::Green, 150);
     }
 
-    /// The button is down, or was when the chip woke.
+    /// The button is down, or was when the chip woke. Sees to the display, too.
     async fn pressed(&mut self) {
         // the answer comes at once, before it is known how long the press will be
         self.answer(1);
@@ -141,6 +164,11 @@ impl Pot {
             }
             Delay::new().delay_millis(20);
         }
+        if said == 0 && self.again() {
+            self.answer(1);
+            self.share().await;
+            return;
+        }
         self.tick();
         match said {
             0 => self.mind.watered(),
@@ -151,6 +179,24 @@ impl Pot {
                 self.calibrate(Point::Dry).await;
             }
         }
+        self.round().await;
+    }
+
+    /// Is the button, now up, pressed once more at once?
+    fn again(&self) -> bool {
+        // contacts that chatter as they open are no second press
+        Delay::new().delay_millis(30);
+        let from = Instant::now();
+        while from.elapsed() < TWICE {
+            if self.button.is_low() {
+                Delay::new().delay_millis(20);
+                if self.button.is_low() {
+                    return true;
+                }
+            }
+            Delay::new().delay_millis(5);
+        }
+        false
     }
 
     async fn calibrate(&mut self, point: Point) -> Option<u16> {
@@ -225,6 +271,13 @@ impl Device for Pot {
             if let Some(h) = self.mind.hours_left(&self.set) {
                 let _ = writeln!(reply, "dry in {h:.0} h");
             }
+            if let (Some(now), usual) = self.mind.drying() {
+                let _ = write!(reply, "dries {now:.1} % a day");
+                let _ = match usual {
+                    Some(usual) => writeln!(reply, ", usually {usual:.1}"),
+                    None => writeln!(reply),
+                };
+            }
             if let Some(l) = self.mind.daily_light() {
                 let _ = writeln!(reply, "light of 24 h {l} lux h");
             }
@@ -255,6 +308,10 @@ impl Device for Pot {
             let shown = self.show(true).await;
             self.board.supply(false);
             reply.text(if shown { "ok\n" } else { "error: the display does not answer\n" });
+        } else if is_cmd(line, "code").is_some() {
+            let (link, shown) = self.share().await;
+            let _ = writeln!(reply, "{link}");
+            reply.text(if shown { "ok\n" } else { "error: the display does not answer\n" });
         } else if is_cmd(line, "beep").is_some() {
             self.board.beeps(2);
         } else if let Some(a) = is_cmd(line, "flash") {
@@ -271,7 +328,8 @@ impl Device for Pot {
 
     fn help(&self) -> &str {
         "++read (measure, and show if changed)  ++plant (what it makes of it)  ++set [name [value]]\n\
-         ++cal dry|wet (the soil as it is now is 0 % | 100 %)  ++watered  ++show  ++beep  ++flash [red|green|blue]\n"
+         ++cal dry|wet (the soil as it is now is 0 % | 100 %)  ++watered  ++show\n\
+         ++code (the link to its page, and as a code on the display)  ++beep  ++flash [red|green|blue]\n"
     }
 }
 
@@ -424,8 +482,9 @@ fn main() -> ! {
     let mut usb = UsbSerialJtag::new(p.USB_DEVICE, p.GPIO13, p.GPIO12, Default::default()).unwrap();
     if button {
         run(pot.pressed());
+    } else {
+        run(pot.round());
     }
-    run(pot.round());
 
     if !woken || button {
         let from = Instant::now();
@@ -447,7 +506,6 @@ fn main() -> ! {
             pot.tick();
             if pot.button.is_low() {
                 run(pot.pressed());
-                run(pot.round());
             } else if pot.mind.due(&pot.set) == Wake::Measure {
                 run(pot.round());
             }
